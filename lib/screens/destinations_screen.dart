@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
-import 'destination.dart';
 import 'flag_image.dart';
 import 'destination_web_screen.dart';
+import 'bucket_list_screen.dart';
+import 'destinations_view_model.dart';
 
 class DestinationsScreen extends StatefulWidget {
   const DestinationsScreen({super.key});
@@ -13,36 +13,20 @@ class DestinationsScreen extends StatefulWidget {
 }
 
 class _DestinationsScreenState extends State<DestinationsScreen> {
-  List<Destination> destinations = [];
+  late DestinationsViewModel viewModel;
 
   @override
   void initState() {
     super.initState();
-    fetchDestinations();
+
+    viewModel = DestinationsViewModel();
+    viewModel.load();
   }
 
-  Future<void> fetchDestinations() async {
-    try {
-      final response = await Dio().get(
-        'https://countries.dev/countries?fields=name,capital,region,population,alpha2Code',
-      );
-
-      final List data = response.data as List;
-
-      final result = data
-          .map(
-            (element) => Destination.fromJson(
-          element as Map<String, dynamic>,
-        ),
-      )
-          .toList();
-
-      setState(() {
-        destinations = result;
-      });
-    } catch (e) {
-      print(e);
-    }
+  @override
+  void dispose() {
+    viewModel.dispose();
+    super.dispose();
   }
 
   @override
@@ -50,33 +34,76 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Destinations'),
-      ),
-      body: destinations.isEmpty
-          ? const Center(
-        child: CircularProgressIndicator(),
-      )
-          : ListView.builder(
-        itemCount: destinations.length,
-        itemBuilder: (context, index) {
-          final d = destinations[index];
-
-          return ListTile(
-            leading: FlagImage(url: d.flagUrl),
-            title: Text(d.name),
-            subtitle: Text(
-              '${d.capital} • ${d.region} • Population: ${d.population}',
-            ),
-            onTap: () {
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.bookmark),
+            onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => DestinationWebScreen(
-                    name: d.name,
+                  builder: (context) => BucketListScreen(
+                    savedDestinations: viewModel.destinations
+                        .where(
+                          (d) => viewModel.favoriteNames.contains(d.name),
+                    )
+                        .toList(),
                   ),
                 ),
               );
             },
-          );
+          ),
+        ],
+      ),
+      body: ListenableBuilder(
+        listenable: viewModel,
+        builder: (context, child) {
+          if (viewModel.destinations.isNotEmpty) {
+            return ListView.builder(
+              itemCount: viewModel.destinations.length,
+              itemBuilder: (context, index) {
+                final d = viewModel.destinations[index];
+
+                return ListTile(
+                  leading: FlagImage(url: d.flagUrl),
+                  title: Text(d.name),
+                  subtitle: Text(
+                    '${d.capital} • ${d.region} • Population: ${d.population}',
+                  ),
+                  trailing: IconButton(
+                    icon: Icon(
+                      viewModel.favoriteNames.contains(d.name)
+                          ? Icons.favorite
+                          : Icons.favorite_border,
+                      color: viewModel.favoriteNames.contains(d.name)
+                          ? Colors.pink
+                          : Colors.grey,
+                    ),
+                    onPressed: () {
+                      viewModel.toggleFavorite(d.name);
+                    },
+                  ),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => DestinationWebScreen(
+                          name: d.name,
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            );
+          } else if (viewModel.errorMessage != null) {
+            return Center(
+              child: Text(viewModel.errorMessage!),
+            );
+          } else {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
         },
       ),
     );
