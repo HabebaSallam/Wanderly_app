@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:go_router/go_router.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import 'auth_screen.dart';
 
 class StartScreen extends StatelessWidget {
 
@@ -70,7 +72,14 @@ class StartScreen extends StatelessWidget {
 
               onPressed: () {
 
-                context.push('/signup');
+                if (FirebaseAuth.instance.currentUser == null) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const AuthScreen()),
+                  );
+                } else {
+                  openAfterAuth(context, replace: false);
+                }
 
               },
 

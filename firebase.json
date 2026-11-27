@@ -1,1 +1,28 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"wanderly-lab","appId":"1:827656317190:android:054cad854b675239e59687","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"wanderly-lab","configurations":{"android":"1:827656317190:android:054cad854b675239e59687","ios":"1:827656317190:ios:13208f40d1e77d92e59687"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "wanderly-lab",
+          "appId": "1:827656317190:android:054cad854b675239e59687",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "wanderly-lab",
+          "configurations": {
+            "android": "1:827656317190:android:054cad854b675239e59687",
+            "ios": "1:827656317190:ios:13208f40d1e77d92e59687"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "database": {
+    "rules": "database.rules.json"
+  }
+}

@@ -1,4 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../services/presence_service.dart';
 import 'validators.dart';
 import 'welcome_screen.dart';
 
@@ -14,7 +17,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController(
+    text: FirebaseAuth.instance.currentUser!.email,
+  );
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _travelStyleController = TextEditingController();
 
@@ -53,6 +58,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               // Email field
               TextFormField(
                 controller: _emailController,
+                readOnly: true,
                 decoration: const InputDecoration(
                   labelText: 'Email',
                 ),
@@ -88,6 +94,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ElevatedButton(
                 onPressed: () {
                   if (_formKey.currentState!.validate()) {
+                    final id = FirebaseAuth.instance.currentUser!.uid;
+                    FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(id)
+                        .set({
+                          'userId': id,
+                          'name': _nameController.text,
+                          'email': _emailController.text,
+                          'phone': _phoneController.text,
+                          'travelStyle': _travelStyleController.text,
+                          'createdAt': FieldValue.serverTimestamp(),
+                        })
+                        .catchError((e) => print('Failed to save profile: $e'));
+
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -96,6 +116,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       ),
                      ),
                     );
+
+                    PresenceService.start();
                   }
                 },
                 child: const Text('Continue'),

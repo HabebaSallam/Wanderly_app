@@ -13,6 +13,27 @@ class Validators {
     return null;
   }
 
+  static String? validatePassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Password is required';
+    }
+    if (value.length < 6) {
+      return 'Password must be at least 6 characters';
+    }
+    return null;
+  }
+
+  static String? validateMessage(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) {
+      return 'Message cannot be empty';
+    }
+    if (text.length > 500) {
+      return 'Message must be at most 500 characters';
+    }
+    return null;
+  }
+
   static String? validatePhone(String? value) {
     if (value == null || value.isEmpty) {
       return 'Phone number is required';
