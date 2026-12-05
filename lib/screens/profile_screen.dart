@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../services/presence_service.dart';
+import 'sensor_lab_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -16,6 +17,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic>? profile;
   bool loaded = false;
+
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _sub;
 
   @override
@@ -28,6 +30,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .snapshots()
         .listen((snapshot) {
       if (!mounted) return;
+
       setState(() {
         profile = snapshot.data();
         loaded = true;
@@ -44,7 +47,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _signOut() async {
     await PresenceService.stop();
     await FirebaseAuth.instance.signOut();
+
     if (!mounted) return;
+
     Navigator.popUntil(context, (route) => route.isFirst);
   }
 
@@ -54,6 +59,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: const Text('My Profile'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.sensors),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SensorLabScreen(),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: _signOut,

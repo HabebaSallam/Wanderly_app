@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../services/presence_service.dart';
+import 'fade_slide_route.dart';
 import 'signup_screen.dart';
 import 'validators.dart';
 import 'welcome_screen.dart';
@@ -11,12 +13,16 @@ Future<void> openAfterAuth(BuildContext context, {bool replace = true}) async {
   final doc =
       await FirebaseFirestore.instance.collection('users').doc(uid).get();
 
+  if (doc.exists) {
+    PresenceService.start();
+  }
+
   if (!context.mounted) return;
 
   final Widget next = doc.exists
       ? WelcomeScreen(name: (doc.data()?['name'] as String?) ?? 'Traveler')
       : const SignUpScreen();
-  final route = MaterialPageRoute(builder: (context) => next);
+  final route = FadeSlideRoute(builder: (context) => next);
 
   if (replace) {
     Navigator.pushReplacement(context, route);
@@ -114,7 +120,10 @@ class _AuthScreenState extends State<AuthScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: Text(title, key: ValueKey(title)),
+        ),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -147,13 +156,21 @@ class _AuthScreenState extends State<AuthScreen> {
 
               ElevatedButton(
                 onPressed: _busy ? null : _submit,
-                child: _busy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(title),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: animation,
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                  child: _busy
+                      ? const SizedBox(
+                          key: ValueKey('busy'),
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(title, key: ValueKey(title)),
+                ),
               ),
 
               const SizedBox(height: 8),
@@ -162,10 +179,14 @@ class _AuthScreenState extends State<AuthScreen> {
                 onPressed: _busy
                     ? null
                     : () => setState(() => _isLogin = !_isLogin),
-                child: Text(
-                  _isLogin
-                      ? 'No account yet? Create account'
-                      : 'Already have an account? Sign in',
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: Text(
+                    _isLogin
+                        ? 'No account yet? Create account'
+                        : 'Already have an account? Sign in',
+                    key: ValueKey(_isLogin),
+                  ),
                 ),
               ),
             ],

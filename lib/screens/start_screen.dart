@@ -3,12 +3,91 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'auth_screen.dart';
+import 'fade_slide_route.dart';
 
-class StartScreen extends StatelessWidget {
+class StartScreen extends StatefulWidget {
 
   const StartScreen({super.key, required this.onThemeToggle, required String name});
 
   final VoidCallback onThemeToggle;
+
+  @override
+
+  State<StartScreen> createState() => _StartScreenState();
+
+}
+
+class _StartScreenState extends State<StartScreen> with SingleTickerProviderStateMixin {
+
+  late final AnimationController _controller;
+
+  late final Animation<double> _logoScale;
+
+  late final Animation<double> _textFade;
+
+  late final Animation<Offset> _textSlide;
+
+  late final Animation<double> _buttonFade;
+
+  @override
+
+  void initState() {
+
+    super.initState();
+
+    _controller = AnimationController(
+
+      vsync: this,
+
+      duration: const Duration(milliseconds: 1400),
+
+    );
+
+    _logoScale = CurvedAnimation(
+
+      parent: _controller,
+
+      curve: const Interval(0.0, 0.5, curve: Curves.elasticOut),
+
+    );
+
+    _textFade = CurvedAnimation(
+
+      parent: _controller,
+
+      curve: const Interval(0.3, 0.7, curve: Curves.easeOut),
+
+    );
+
+    _textSlide = Tween<Offset>(
+
+      begin: const Offset(0, 0.4),
+
+      end: Offset.zero,
+
+    ).animate(_textFade);
+
+    _buttonFade = CurvedAnimation(
+
+      parent: _controller,
+
+      curve: const Interval(0.6, 1.0, curve: Curves.easeOut),
+
+    );
+
+    _controller.forward();
+
+  }
+
+  @override
+
+  void dispose() {
+
+    _controller.dispose();
+
+    super.dispose();
+
+  }
 
   @override
 
@@ -28,39 +107,65 @@ class StartScreen extends StatelessWidget {
 
           children: [
 
-            CircleAvatar(
+            ScaleTransition(
 
-              radius: 42,
+              scale: _logoScale,
 
-              backgroundColor: const Color.fromARGB(255, 214, 68, 6),
+              child: CircleAvatar(
 
-              child: Icon(Icons.terrain, size:44),
+                radius: 42,
 
-            ),
+                backgroundColor: const Color.fromARGB(255, 214, 68, 6),
 
-            const SizedBox(height: 16),
-
-            Text('Wanderly',
-
-              style: TextStyle(
-
-                fontSize: 32,
-
-                fontWeight: FontWeight.bold,
-
-                color: colors.onPrimary,
+                child: Icon(Icons.terrain, size:44),
 
               ),
 
             ),
 
-            Text('Explore the world, one city at a time.',
+            const SizedBox(height: 16),
 
-              style: TextStyle(
+            FadeTransition(
 
-                fontSize: 16,
+              opacity: _textFade,
 
-                color: colors.onPrimary,
+              child: SlideTransition(
+
+                position: _textSlide,
+
+                child: Column(
+
+                  children: [
+
+                    Text('Wanderly',
+
+                      style: TextStyle(
+
+                        fontSize: 32,
+
+                        fontWeight: FontWeight.bold,
+
+                        color: colors.onPrimary,
+
+                      ),
+
+                    ),
+
+                    Text('Explore the world, one city at a time.',
+
+                      style: TextStyle(
+
+                        fontSize: 16,
+
+                        color: colors.onPrimary,
+
+                      ),
+
+                    ),
+
+                  ],
+
+                ),
 
               ),
 
@@ -68,36 +173,57 @@ class StartScreen extends StatelessWidget {
 
             const SizedBox(height: 32),
 
-            ElevatedButton(
+            FadeTransition(
 
-              onPressed: () {
+              opacity: _buttonFade,
 
-                if (FirebaseAuth.instance.currentUser == null) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const AuthScreen()),
-                  );
-                } else {
-                  openAfterAuth(context, replace: false);
-                }
+              child: Column(
 
-              },
+                children: [
 
-              child: const Text('Start Exploring'),
+                  ElevatedButton(
 
-            ),
+                    onPressed: () {
 
-            const SizedBox(height: 16),
+                      if (FirebaseAuth.instance.currentUser == null) {
 
-            TextButton(
+                        Navigator.push(
 
-              onPressed: onThemeToggle,
+                          context,
 
-              child: Text('Toggle Theme',
+                          FadeSlideRoute(builder: (context) => const AuthScreen()),
 
-                style: TextStyle(
+                        );
 
-                    color: colors.onPrimary),),
+                      } else {
+
+                        openAfterAuth(context, replace: false);
+
+                      }
+
+                    },
+
+                    child: const Text('Start Exploring'),
+
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  TextButton(
+
+                    onPressed: widget.onThemeToggle,
+
+                    child: Text('Toggle Theme',
+
+                      style: TextStyle(
+
+                          color: colors.onPrimary),),
+
+                  ),
+
+                ],
+
+              ),
 
             ),
 

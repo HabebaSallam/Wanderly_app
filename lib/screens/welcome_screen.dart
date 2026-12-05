@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'destinations_screen.dart';
+import 'fade_slide_route.dart';
 
 class WelcomeScreen extends StatelessWidget {
   final String name;
@@ -21,9 +22,18 @@ class WelcomeScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.explore,
-              size: 80,
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 1200),
+              curve: Curves.easeOutBack,
+              builder: (context, value, child) => Transform.rotate(
+                angle: (1 - value) * 3.1416,
+                child: Transform.scale(scale: value, child: child),
+              ),
+              child: const Icon(
+                Icons.explore,
+                size: 80,
+              ),
             ),
 
             const SizedBox(height: 24),
@@ -54,7 +64,7 @@ class WelcomeScreen extends StatelessWidget {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  FadeSlideRoute(
                     builder: (context) => const DestinationsScreen(),
                   ),
                 );

@@ -40,6 +40,10 @@ class PresenceService {
   }
 
   static Future<void> setOnline() async {
+    if (_connectedSub == null) {
+      if (UserIdentity.isSignedUp()) await start();
+      return;
+    }
     await _ref?.set(_status('online'));
   }
 
