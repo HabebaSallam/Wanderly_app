@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'firebase_options.dart';
 import 'services/presence_service.dart';
 import 'services/user_identity.dart';
-import 'package:lab2_mobileprogramming/screens/signup_screen.dart';
 
 import 'screens/start_screen.dart';
 
-import 'package:go_router/go_router.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
 
-import 'screens/destinations_screen.dart';
+import 'state/favorites_cubit.dart';
+import 'state/theme_controller.dart';
 
 Future<void> main() async {
 
@@ -23,7 +24,23 @@ Future<void> main() async {
     PresenceService.start();
   }
 
-  runApp(const WanderlyApp());
+  runApp(
+
+    MultiProvider(
+
+      providers: [
+
+        ChangeNotifierProvider(create: (_) => ThemeController()),
+
+        BlocProvider(create: (_) => FavoritesCubit()..load()),
+
+      ],
+
+      child: const WanderlyApp(),
+
+    ),
+
+  );
 
 }
 
@@ -78,25 +95,13 @@ class _WanderlyAppState extends State<WanderlyApp> with WidgetsBindingObserver {
 
   }
 
-  ThemeMode _themeMode = ThemeMode.light;
-
-  void _toggleTheme() {
-
-    setState(() {
-
-      _themeMode = _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
-
-    });
-
-  }
-
   static const Color seed = Color.fromARGB(255, 1, 57, 24);
 
   @override
 
   Widget build(BuildContext context) {
 
-    return MaterialApp.router(
+    return MaterialApp(
 
       theme: ThemeData(
 
@@ -112,40 +117,11 @@ class _WanderlyAppState extends State<WanderlyApp> with WidgetsBindingObserver {
 
       ),
 
-      themeMode: _themeMode,
+      themeMode: context.watch<ThemeController>().mode,
 
       debugShowCheckedModeBanner: false,
 
-      routerConfig: GoRouter(
-
-        routes: [
-
-          GoRoute(
-
-            path: '/',
-
-            builder: (context, state) => StartScreen(onThemeToggle: _toggleTheme, name: '',),
-
-          ),
-
-          GoRoute(
-
-            path: '/destinations',
-
-            builder: (context, state) => const DestinationsScreen(),
-
-          ),
-
-          GoRoute(
-            path: '/signup',
-
-            builder: (context, state) => const SignUpScreen(),
-
-          ),
-
-        ],
-
-      ),
+      home: const StartScreen(),
 
     );
 

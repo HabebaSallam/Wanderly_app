@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'package:provider/provider.dart';
+
 import 'auth_screen.dart';
 import 'fade_slide_route.dart';
+import '../state/theme_controller.dart';
 
 class StartScreen extends StatefulWidget {
 
-  const StartScreen({super.key, required this.onThemeToggle, required String name});
-
-  final VoidCallback onThemeToggle;
+  const StartScreen({super.key});
 
   @override
 
@@ -211,7 +212,7 @@ class _StartScreenState extends State<StartScreen> with SingleTickerProviderStat
 
                   TextButton(
 
-                    onPressed: widget.onThemeToggle,
+                    onPressed: () => context.read<ThemeController>().toggle(),
 
                     child: Text('Toggle Theme',
 

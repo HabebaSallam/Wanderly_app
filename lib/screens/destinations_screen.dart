@@ -1,10 +1,11 @@
-
 import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
+import '../state/favorites_cubit.dart';
 import 'calibration_store.dart';
 import 'flag_image.dart';
 import 'destination_web_screen.dart';
@@ -19,8 +20,7 @@ class DestinationsScreen extends StatefulWidget {
   const DestinationsScreen({super.key});
 
   @override
-  State<DestinationsScreen> createState() =>
-      _DestinationsScreenState();
+  State<DestinationsScreen> createState() => _DestinationsScreenState();
 }
 
 class _DestinationsScreenState extends State<DestinationsScreen> {
@@ -106,8 +106,10 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
 
     final random = Random();
 
-    var selectedDestination = viewModel.destinations[
-    random.nextInt(viewModel.destinations.length)];
+    final favorites = context.read<FavoritesCubit>();
+
+    var selectedDestination =
+        viewModel.destinations[random.nextInt(viewModel.destinations.length)];
 
     try {
       await showDialog(
@@ -121,9 +123,7 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    FlagImage(
-                      url: selectedDestination.flagUrl,
-                    ),
+                    FlagImage(url: selectedDestination.flagUrl),
 
                     const SizedBox(height: 16),
 
@@ -144,28 +144,19 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
                       // Pick another random destination.
                       setDialogState(() {
                         if (viewModel.destinations.length > 1) {
-                          final otherDestinations =
-                          viewModel.destinations
-                              .where(
-                                (d) =>
-                            d.name !=
-                                selectedDestination.name,
-                          )
+                          final otherDestinations = viewModel.destinations
+                              .where((d) => d.name != selectedDestination.name)
                               .toList();
 
                           selectedDestination =
-                          otherDestinations[
-                          random.nextInt(
-                            otherDestinations.length,
-                          )
-                          ];
+                              otherDestinations[random.nextInt(
+                                otherDestinations.length,
+                              )];
                         } else {
                           selectedDestination =
-                          viewModel.destinations[
-                          random.nextInt(
-                            viewModel.destinations.length,
-                          )
-                          ];
+                              viewModel.destinations[random.nextInt(
+                                viewModel.destinations.length,
+                              )];
                         }
                       });
                     },
@@ -175,9 +166,9 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
                   ElevatedButton(
                     onPressed: () {
                       // Save destination to the Bucket List.
-                      viewModel.toggleFavorite(
-                        selectedDestination.name,
-                      );
+                      if (!favorites.state.contains(selectedDestination.name)) {
+                        favorites.toggle(selectedDestination.name);
+                      }
 
                       Navigator.pop(dialogContext);
                     },
@@ -192,6 +183,21 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
     } finally {
       _isDialogOpen = false;
     }
+  }
+
+  void _openBucketList() {
+    final favoriteNames = context.read<FavoritesCubit>().state;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => BucketListScreen(
+          savedDestinations: viewModel.destinations
+              .where((d) => favoriteNames.contains(d.name))
+              .toList(),
+        ),
+      ),
+    );
   }
 
   @override
@@ -214,9 +220,7 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const BuddiesScreen(),
-                ),
+                MaterialPageRoute(builder: (context) => const BuddiesScreen()),
               );
             },
           ),
@@ -225,9 +229,7 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const CafesScreen(),
-                ),
+                MaterialPageRoute(builder: (context) => const CafesScreen()),
               );
             },
           ),
@@ -238,9 +240,7 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
             onPressed: () async {
               await Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const ProfileScreen(),
-                ),
+                MaterialPageRoute(builder: (context) => const ProfileScreen()),
               );
 
               // Reload offsets in case the user recalibrated.
@@ -262,20 +262,7 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
 
           IconButton(
             icon: const Icon(Icons.bookmark),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => BucketListScreen(
-                    savedDestinations: viewModel.destinations
-                        .where(
-                          (d) => viewModel.favoriteNames.contains(d.name),
-                    )
-                        .toList(),
-                  ),
-                ),
-              );
-            },
+            onPressed: _openBucketList,
           ),
 
           const SignOutButton(),
@@ -286,55 +273,51 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
         listenable: viewModel,
         builder: (context, child) {
           if (viewModel.destinations.isNotEmpty) {
-            return ListView.builder(
-              itemCount: viewModel.destinations.length,
-              itemBuilder: (context, index) {
-                final d = viewModel.destinations[index];
+            return BlocBuilder<FavoritesCubit, Set<String>>(
+              builder: (context, favoriteNames) {
+                return ListView.builder(
+                  itemCount: viewModel.destinations.length,
+                  itemBuilder: (context, index) {
+                    final d = viewModel.destinations[index];
+                    final isFavorite = favoriteNames.contains(d.name);
 
-                return ListTile(
-                  leading: FlagImage(url: d.flagUrl),
+                    return ListTile(
+                      leading: FlagImage(url: d.flagUrl),
 
-                  title: Text(d.name),
+                      title: Text(d.name),
 
-                  subtitle: Text(
-                    '${d.capital} • ${d.region} • Population: ${d.population}',
-                  ),
-
-                  trailing: IconButton(
-                    icon: Icon(
-                      viewModel.favoriteNames.contains(d.name)
-                          ? Icons.favorite
-                          : Icons.favorite_border,
-                      color: viewModel.favoriteNames.contains(d.name)
-                          ? Colors.pink
-                          : Colors.grey,
-                    ),
-                    onPressed: () {
-                      viewModel.toggleFavorite(d.name);
-                    },
-                  ),
-
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => DestinationWebScreen(
-                          name: d.name,
-                        ),
+                      subtitle: Text(
+                        '${d.capital} • ${d.region} • Population: ${d.population}',
                       ),
+
+                      trailing: IconButton(
+                        icon: Icon(
+                          isFavorite ? Icons.favorite : Icons.favorite_border,
+                          color: isFavorite ? Colors.pink : Colors.grey,
+                        ),
+                        onPressed: () {
+                          context.read<FavoritesCubit>().toggle(d.name);
+                        },
+                      ),
+
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                DestinationWebScreen(name: d.name),
+                          ),
+                        );
+                      },
                     );
                   },
                 );
               },
             );
           } else if (viewModel.errorMessage != null) {
-            return Center(
-              child: Text(viewModel.errorMessage!),
-            );
+            return Center(child: Text(viewModel.errorMessage!));
           } else {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
         },
       ),

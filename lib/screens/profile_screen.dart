@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../services/presence_service.dart';
+import '../widgets/dark_mode_tile.dart';
 import 'sensor_lab_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -76,7 +77,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
-      body: _buildBody(),
+      body: Column(
+        children: [
+          const DarkModeTile(),
+          Expanded(
+            child: _buildBody(),
+          ),
+        ],
+      ),
     );
   }
 
